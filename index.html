@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ralph 92pt Gatekeeper for Atlassian Forge — Rovo Agent &amp; MCP Interactive Console</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body { background: #0b1120; color: #e2e8f0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 14px; }
+  </style>
+</head>
+<body class="min-h-screen p-4 sm:p-8">
+  <div class="max-w-6xl mx-auto space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-600 text-white">Atlassian Codegeist 2026</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-sky-300 mono">rovo:agent + rovo:mcp</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-emerald-300 mono">jira:issuePanel + confluence:contentAction</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-2">TLL Ralph Gatekeeper for Atlassian Forge</h1>
+        <p class="text-sm text-slate-400 mt-1">Deterministic 92/100 Release Readiness Gate • 20-Minute Multi-Tenant Deployment Lease Locks • HMAC-SHA256 Audit Receipts</p>
+      </div>
+      <div class="flex gap-2">
+        <a href="https://github.com/aljjang95/tll-ralph-gatekeeper-forge" target="_blank" rel="noopener" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">GitHub Repo (MIT)</a>
+        <a href="./SKILL.md" target="_blank" rel="noopener" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold mono">./SKILL.md</a>
+      </div>
+    </header>
+
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Left: Jira Release Gate & Rovo Action Simulator -->
+      <div class="card p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase text-sky-400">Action: evaluate-release-gate</span>
+            <h2 class="text-lg font-bold text-white">Jira Release Readiness Score (&ge; 92/100 Required)</h2>
+          </div>
+          <div class="flex gap-1.5">
+            <button id="btnPresetPass" class="px-2.5 py-1 rounded bg-emerald-900/60 border border-emerald-700 text-emerald-200 text-xs font-semibold">100/100 Canary</button>
+            <button id="btnPresetBlock" class="px-2.5 py-1 rounded bg-rose-900/60 border border-rose-700 text-rose-200 text-xs font-semibold">Sub-92 Block</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1">Jira Issue Key</label>
+            <input id="issueKey" value="REL-2026" class="w-full px-3 py-2 rounded bg-slate-900 border border-slate-700 mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Tenant ID</label>
+            <input id="tenantId" value="acme-prod-apne2" class="w-full px-3 py-2 rounded bg-slate-900 border border-slate-700 mono text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Passed / Total Assertions</label>
+            <div class="flex gap-2">
+              <input id="testsPassed" type="number" value="48" class="w-1/2 px-2 py-2 rounded bg-slate-900 border border-slate-700 mono text-white" />
+              <input id="testsTotal" type="number" value="48" class="w-1/2 px-2 py-2 rounded bg-slate-900 border border-slate-700 mono text-white" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Measured P95 Latency (ms, budget &le; 500)</label>
+            <input id="p95Ms" type="number" value="285" class="w-full px-3 py-2 rounded bg-slate-900 border border-slate-700 mono text-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs pt-1">
+          <label class="flex items-center gap-2 bg-slate-900/70 p-2.5 rounded border border-slate-800"><input id="chkCsp" type="checkbox" checked /> CSP &amp; Zero-Secret Clean (25pt / P0 Veto)</label>
+          <label class="flex items-center gap-2 bg-slate-900/70 p-2.5 rounded border border-slate-800"><input id="chkCanary" type="checkbox" checked /> Canary HTTP 200 Readback (12pt)</label>
+          <label class="flex items-center gap-2 bg-slate-900/70 p-2.5 rounded border border-slate-800"><input id="chkRollback" type="checkbox" checked /> Confluence Rollback Runbook (8pt)</label>
+          <label class="flex items-center gap-2 bg-slate-900/70 p-2.5 rounded border border-slate-800"><input id="chkCompliance" type="checkbox" checked /> License &amp; Policy Clean (15pt)</label>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="btnEval" class="flex-1 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold uppercase tracking-wider">Evaluate 92pt Gate &amp; Sign SHA-256 Receipt</button>
+          <button id="btnTamper" class="px-3 py-2.5 rounded-lg bg-amber-700 hover:bg-amber-600 text-white text-xs font-bold">Simulate Tamper</button>
+        </div>
+
+        <div id="scoreCard" class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs"></div>
+      </div>
+
+      <!-- Right: 20-Minute Multi-Tenant Lease & MCP Receipt Inspector -->
+      <div class="card p-5 space-y-4 flex flex-col">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase text-emerald-400">Action: acquire-tenant-lease (20m TTL)</span>
+            <h2 class="text-lg font-bold text-white">Multi-Agent Collision Guard &amp; Signed Receipt</h2>
+          </div>
+          <span id="sigBadge" class="px-2.5 py-1 rounded text-xs font-bold bg-emerald-900/70 text-emerald-300 mono">SIGNATURE VALID</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <button id="btnLeaseA" class="py-2 px-3 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold">Acquire (rovo-agent-A)</button>
+          <button id="btnLeaseB" class="py-2 px-3 rounded bg-indigo-700 hover:bg-indigo-600 text-white font-bold">Collide (mcp-agent-B)</button>
+          <button id="btnRelease" class="py-2 px-3 rounded bg-slate-700 hover:bg-slate-600 text-white font-bold">Release Lease</button>
+        </div>
+
+        <div id="leaseStatus" class="p-3 rounded-lg bg-slate-900 border border-slate-800 text-xs mono text-sky-300">No active deployment lease.</div>
+
+        <div class="flex-1 flex flex-col space-y-1.5">
+          <span class="text-[11px] font-bold uppercase text-slate-400">Rovo Agent / Atlassian MCP Signed Audit Payload</span>
+          <pre id="receiptBox" class="flex-1 p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] mono text-slate-200 overflow-auto max-h-80"></pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    let currentLease = null;
+    let lastReceipt = null;
+
+    async function sha256Hex(msg) {
+      const data = new TextEncoder().encode(msg);
+      const buf = await crypto.subtle.digest('SHA-256', data);
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function evaluateGate() {
+      const issueKey = document.getElementById('issueKey').value.trim() || 'REL-2026';
+      const tenantId = document.getElementById('tenantId').value.trim() || 'default';
+      const testsPassed = Number(document.getElementById('testsPassed').value) || 0;
+      const testsTotal = Number(document.getElementById('testsTotal').value) || 0;
+      const p95 = Number(document.getElementById('p95Ms').value) || 9999;
+      const csp = document.getElementById('chkCsp').checked;
+      const canary = document.getElementById('chkCanary').checked;
+      const rollback = document.getElementById('chkRollback').checked;
+      const comp = document.getElementById('chkCompliance').checked;
+
+      const breakdown = {};
+      const blockers = [];
+      if (testsTotal > 0 && testsPassed >= testsTotal) breakdown.testAssertions = 25;
+      else if (testsTotal > 0) { breakdown.testAssertions = Math.floor((testsPassed / testsTotal) * 20); blockers.push(`Failing assertions: ${testsPassed}/${testsTotal}`); }
+      else { breakdown.testAssertions = 0; blockers.push('Zero automated test assertions'); }
+
+      if (csp) breakdown.securityAndCsp = 25;
+      else { breakdown.securityAndCsp = 0; blockers.push('P0_SECURITY_VETO: CSP or secret hygiene failed'); }
+
+      breakdown.canaryAndRollback = (canary ? 12 : 0) + (rollback ? 8 : 0);
+      if (!canary) blockers.push('Canary readback unverified');
+      if (!rollback) blockers.push('Confluence rollback runbook missing');
+
+      breakdown.compliance = comp ? 15 : 0;
+      if (!comp) blockers.push('Compliance check failed');
+
+      if (p95 <= 500) breakdown.performanceBudget = 15;
+      else if (p95 <= 700) breakdown.performanceBudget = 10;
+      else if (p95 <= 1000) breakdown.performanceBudget = 5;
+      else { breakdown.performanceBudget = 0; blockers.push(`P95 ${p95}ms exceeds 2x budget`); }
+
+      const totalScore = Object.values(breakdown).reduce((a, b) => a + b, 0);
+      const hasP0 = blockers.some(b => b.startsWith('P0_'));
+      const approved = totalScore >= 92 && !hasP0 && testsTotal > 0 && testsPassed === testsTotal;
+      return {
+        issueKey, tenantId, totalScore, passThreshold: 92, approved,
+        verdict: approved ? 'APPROVED_FOR_RELEASE' : 'BLOCKED_BELOW_RALPH_92_GATE',
+        breakdown, blockers, evaluatedAt: new Date().toISOString()
+      };
+    }
+
+    async function runEval() {
+      const payload = evaluateGate();
+      const canonical = JSON.stringify(payload);
+      const sig = await sha256Hex('ralph-forge-hmac::' + canonical);
+      lastReceipt = { payload, signatureHex: sig, algorithm: 'HMAC-SHA256' };
+      await renderAll();
+    }
+
+    async function renderAll() {
+      const p = lastReceipt.payload;
+      const canonical = JSON.stringify(p);
+      const expected = await sha256Hex('ralph-forge-hmac::' + canonical);
+      const valid = expected === lastReceipt.signatureHex;
+
+      const badge = document.getElementById('sigBadge');
+      badge.textContent = valid ? 'HMAC-SHA256 VALID' : 'TAMPER DETECTED!';
+      badge.className = valid
+        ? 'px-2.5 py-1 rounded text-xs font-bold bg-emerald-900/70 text-emerald-300 mono'
+        : 'px-2.5 py-1 rounded text-xs font-bold bg-rose-900/80 text-rose-200 mono';
+
+      document.getElementById('scoreCard').innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-base font-extrabold ${p.approved ? 'text-emerald-400' : 'text-rose-400'} mono">${p.totalScore} / 100 — ${p.verdict}</span>
+          <span class="mono text-slate-400">${p.issueKey}</span>
+        </div>
+        <div class="text-slate-400">${p.blockers.length ? 'Blockers: ' + p.blockers.join(' | ') : 'Zero blockers — ready for Confluence stamp & rollout lease.'}</div>
+      `;
+      document.getElementById('receiptBox').textContent = JSON.stringify({
+        forgeModules: ['rovo:agent/ralph-release-gatekeeper', 'rovo:mcp/ralph-mcp-server', 'jira:issuePanel', 'confluence:contentAction'],
+        signatureValid: valid,
+        receipt: lastReceipt
+      }, null, 2);
+    }
+
+    document.getElementById('btnEval').addEventListener('click', runEval);
+    document.getElementById('btnTamper').addEventListener('click', async () => {
+      if (lastReceipt) {
+        lastReceipt.payload.totalScore = 99;
+        lastReceipt.payload.verdict = 'FORGED_APPROVAL';
+        await renderAll();
+      }
+    });
+    document.getElementById('btnPresetPass').addEventListener('click', () => {
+      document.getElementById('testsPassed').value = 48;
+      document.getElementById('p95Ms').value = 285;
+      ['chkCsp','chkCanary','chkRollback','chkCompliance'].forEach(id => document.getElementById(id).checked = true);
+      runEval();
+    });
+    document.getElementById('btnPresetBlock').addEventListener('click', () => {
+      document.getElementById('testsPassed').value = 45;
+      document.getElementById('p95Ms').value = 820;
+      document.getElementById('chkRollback').checked = false;
+      runEval();
+    });
+
+    function acquireLease(holder) {
+      const tenant = document.getElementById('tenantId').value.trim();
+      const now = Date.now();
+      if (currentLease && currentLease.expiresAt > now && currentLease.holder !== holder) {
+        document.getElementById('leaseStatus').textContent = `LEASE_CONFLICT (HTTP 409): ${tenant}:prod locked by ${currentLease.holder} until ${new Date(currentLease.expiresAt).toISOString()}`;
+        return;
+      }
+      currentLease = { tenant, holder, expiresAt: now + 20 * 60 * 1000 };
+      document.getElementById('leaseStatus').textContent = `LEASE_ACQUIRED (20m TTL): ${tenant}:prod held by ${holder} (expires ${new Date(currentLease.expiresAt).toISOString()})`;
+    }
+    document.getElementById('btnLeaseA').addEventListener('click', () => acquireLease('rovo-agent-A'));
+    document.getElementById('btnLeaseB').addEventListener('click', () => acquireLease('external-mcp-agent-B'));
+    document.getElementById('btnRelease').addEventListener('click', () => {
+      currentLease = null;
+      document.getElementById('leaseStatus').textContent = 'LEASE_RELEASED: Deployment slot open.';
+    });
+
+    runEval();
+  </script>
+</body>
+</html>

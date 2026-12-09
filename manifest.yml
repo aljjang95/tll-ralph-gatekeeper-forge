@@ -1,0 +1,107 @@
+modules:
+  rovo:agent:
+    - key: ralph-release-gatekeeper
+      name: Ralph 92pt Release Gatekeeper
+      description: Enforces a deterministic 92/100 release readiness gate, 20-minute multi-tenant deployment leases, and HMAC-SHA256 tamper-evident audit receipts across Jira and Confluence.
+      prompt: >
+        You are Ralph Gatekeeper, a deterministic release reliability agent.
+        Always invoke evaluate-release-gate, enforce score >= 92 with zero P0 blockers,
+        acquire a 20-minute tenant lease via acquire-tenant-lease before rollout,
+        and attach the HMAC-SHA256 signed receipt to Jira and Confluence.
+      conversationStarters:
+        - Evaluate Jira release readiness against the 92-point deterministic gate
+        - Acquire a 20-minute deployment lease for production rollout
+        - Verify HMAC-SHA256 audit receipt integrity for an approved release
+      actions:
+        - evaluate-release-gate
+        - acquire-tenant-lease
+        - release-tenant-lease
+        - verify-audit-signature
+
+  rovo:mcp:
+    - key: ralph-mcp-server
+      name: Ralph Deterministic Release Gate MCP Server
+      description: Exposes 92pt release gating, 20-minute multi-tenant lease locks, and HMAC-SHA256 receipt verification tools via Atlassian MCP.
+      actions:
+        - evaluate-release-gate
+        - acquire-tenant-lease
+        - release-tenant-lease
+        - verify-audit-signature
+
+  action:
+    - key: evaluate-release-gate
+      name: Evaluate 92-Point Deterministic Release Gate
+      function: evaluateGateFn
+      actionVerb: GET
+      description: Scores test assertions, CSP/secret hygiene, canary readback, compliance, and P95 latency deterministically (pass >= 92) and signs an HMAC-SHA256 receipt.
+      inputs:
+        issueKey: { title: Jira Issue Key, type: string, required: true }
+        tenantId: { title: Tenant ID, type: string, required: true }
+        testsPassed: { title: Passed Assertions, type: integer, required: true }
+        testsTotal: { title: Total Assertions, type: integer, required: true }
+        cspAndSecretsClean: { title: CSP & Zero-Secret Clean, type: boolean, required: true }
+        canaryHttp200Verified: { title: Canary Readback Clean, type: boolean, required: true }
+        rollbackPlanLinked: { title: Confluence Rollback Linked, type: boolean, required: true }
+        complianceClean: { title: Compliance Clean, type: boolean, required: true }
+        p95LatencyMs: { title: Measured P95 Latency ms, type: integer, required: true }
+
+    - key: acquire-tenant-lease
+      name: Acquire 20-Minute Multi-Tenant Release Lease
+      function: acquireLeaseFn
+      actionVerb: CREATE
+      description: Acquires an exclusive 20-minute (1,200,000ms) deployment lease per tenant/environment.
+      inputs:
+        tenantId: { title: Tenant ID, type: string, required: true }
+        environment: { title: Environment, type: string, required: true }
+        holderId: { title: Agent or Engineer ID, type: string, required: true }
+        issueKey: { title: Jira Issue Key, type: string, required: true }
+
+    - key: release-tenant-lease
+      name: Release Multi-Tenant Deployment Lease
+      function: releaseLeaseFn
+      actionVerb: DELETE
+      description: Releases an active 20-minute deployment lease.
+      inputs:
+        tenantId: { title: Tenant ID, type: string, required: true }
+        environment: { title: Environment, type: string, required: true }
+        holderId: { title: Holder ID, type: string, required: true }
+
+    - key: verify-audit-signature
+      name: Verify HMAC-SHA256 Release Audit Receipt
+      function: verifyReceiptFn
+      actionVerb: GET
+      description: Verifies a signed release audit receipt against tampering.
+      inputs:
+        receiptJson: { title: Signed Receipt JSON, type: string, required: true }
+
+  jira:issuePanel:
+    - key: ralph-jira-gate-panel
+      function: jiraPanelFn
+      title: Ralph 92pt Release Gate & Lease Status
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  confluence:contentAction:
+    - key: ralph-confluence-signoff
+      function: confluenceSignoffFn
+      title: Stamp HMAC-SHA256 Ralph Release Receipt
+
+  function:
+    - { key: evaluateGateFn, handler: index.evaluateGateHandler }
+    - { key: acquireLeaseFn, handler: index.acquireLeaseHandler }
+    - { key: releaseLeaseFn, handler: index.releaseLeaseHandler }
+    - { key: verifyReceiptFn, handler: index.verifyReceiptHandler }
+    - { key: jiraPanelFn, handler: index.jiraPanelHandler }
+    - { key: confluenceSignoffFn, handler: index.confluenceSignoffHandler }
+
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - read:confluence-content.summary
+    - write:confluence-content
+
+app:
+  runtime:
+    name: nodejs20.x
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-ralphgate2026

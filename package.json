@@ -1,0 +1,16 @@
+{
+  "name": "tll-ralph-gatekeeper-forge",
+  "version": "1.0.0",
+  "description": "92-Point Deterministic Release Gatekeeper, 20-Min Multi-Tenant Lease Lock & HMAC-SHA256 Audit Signer for Jira, Confluence, Rovo Agents & Atlassian MCP Server",
+  "type": "module",
+  "main": "src/index.js",
+  "license": "MIT",
+  "author": "Yang Gyeong-ryeol <gyeongryeol@tllhouse.com>",
+  "scripts": {
+    "test": "node --test test/gatekeeper.test.mjs"
+  },
+  "dependencies": {
+    "@forge/api": "^4.2.0",
+    "@forge/resolver": "^1.6.0"
+  }
+}
