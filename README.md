@@ -38,32 +38,54 @@ Modern software teams run multiple AI coding agents and human release engineers 
 
 | File | Responsibility |
 | :--- | :--- |
-| `manifest.yml` | Atlassian Forge module declarations (`rovo:agent`, actions, least-privilege Jira/Confluence storage scopes) |
-| `src/index.js` | Forge action handlers wiring Rovo agent inputs to the gatekeeper, lease manager, and audit signer |
+| `manifest.yml` | Forge modules: `rovo:agent`, `rovo:mcp`, 4 actions, `jira:issuePanel`, `confluence:contentAction` |
+| `src/index.js` | Rovo agent / MCP action entry points |
+| `src/resolvers.js` | UI Kit resolvers for the Jira issue panel and Confluence content action |
+| `src/handlers.js` | Handler logic with injected storage, Jira, Confluence and secret (tested) |
+| `src/atlassian.js` | Jira (JQL blockers, issue properties, comments) and Confluence (footer comments) REST clients |
+| `src/frontend/*.jsx` | UI Kit issue panel and Confluence stamp dialog |
 | `src/core/ralphGate.js` | Pure deterministic 92-point release scoring rubric and blocker diagnostics |
 | `src/core/leaseManager.js` | Multi-tenant atomic deployment lock acquisition, contention rejection, TTL expiry, and release |
 | `src/core/auditSigner.js` | Canonical payload serialization, HMAC-SHA256 signing, and constant-time signature verification |
 | `test/gatekeeper.test.mjs` | Automated Node.js test suite verifying rubric thresholds, lease contention, and tamper detection |
 | `index.html` | Interactive browser simulation console hosted via GitHub Pages |
 
-## Quickstart & Automated Test Suite
+## Quickstart & tests
 
 ```bash
 git clone https://github.com/aljjang95/tll-ralph-gatekeeper-forge.git
 cd tll-ralph-gatekeeper-forge
-npm test
+npm test        # pure handler tests, no Atlassian account needed
 ```
 
-## Deploying to Atlassian Cloud
+## Deploy to the Codegeist development site
 
 ```bash
-npm install -g @forge/cli
-forge login
-forge deploy --environment production
-forge install --product jira
+npm install
+forge login                               # Atlassian email + API token
+forge register                            # writes the real app ID into manifest.yml
+forge variables set --encrypt RALPH_AUDIT_HMAC_SECRET <random 32+ chars>
+forge variables set -e production --encrypt RALPH_AUDIT_HMAC_SECRET <random 32+ chars>
+forge deploy
+forge deploy -e production
+forge site provision                      # free Rovo-enabled Codegeist site
+forge install --demo-site
 ```
 
-## Security & Runs-on-Atlassian Guarantees
+## Testing instructions for judges
 
-- **Zero Third-Party Egress**: All release scoring, lease state transitions, and cryptographic receipt verification execute inside Atlassian Forge compute and Forge Storage.
-- **Constant-Time Signature Verification**: Prevents timing side-channels when validating release receipts across CI pipelines.
+1. Open the installation link and install the app on a Jira + Confluence site with Rovo enabled.
+2. In Jira, create a project (any template) and an issue such as `REL-1 Release 2.4`. Open it: the **Ralph Release Gate** panel appears.
+3. In the panel, enter 183 / 183 assertions and 312 ms P95, tick all four checks, and select **Evaluate and sign**. The verdict shows **Approved, 100/100, signature verified**, and a signed comment is added to the issue.
+4. Create another issue in the same project with priority **Highest** and run the check again: the release is now **Blocked** by `P0_JIRA_VETO`.
+5. Select **Take lease**, then ask a second user (or Rovo) to take it: the second attempt is refused until the first user releases it or 20 minutes pass.
+6. Open **Rovo Chat**, choose the **Ralph Release Gatekeeper** agent and ask "Is REL-1 ready to ship?". Ralph asks for the CI facts, calls the gate and reports the verdict.
+7. In Confluence, open any page, choose **More actions → Stamp Ralph release receipt**, enter `REL-1` and select **Verify and stamp**: a verified receipt comment is added to the page.
+8. Optional, MCP: an admin enables the app's tools under Atlassian Administration → Connected apps; an MCP client then connects to `https://mcp.atlassian.com/forge/<app id>`.
+
+## Security
+
+- Lease holders come from the signed-in user's Atlassian account ID in the Forge context, never from LLM-extracted inputs.
+- Receipts are signed with a secret stored as an encrypted Forge variable; the app refuses to sign without one.
+- State lives in Forge Key-Value Store and Jira issue properties. The app makes no calls outside Atlassian.
+- Signatures are compared in constant time (`crypto.timingSafeEqual`).

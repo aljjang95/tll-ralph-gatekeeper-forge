@@ -15,10 +15,12 @@ export function signReleaseReceipt(gateEvaluation, signingSecret, issuedAtIso = 
     issueKey: gateEvaluation.issueKey,
     tenantId: gateEvaluation.tenantId,
     totalScore: gateEvaluation.totalScore,
+    passThreshold: gateEvaluation.passThreshold,
     approved: gateEvaluation.approved,
     verdict: gateEvaluation.verdict,
     breakdown: gateEvaluation.breakdown,
-    blockers: gateEvaluation.blockers
+    blockers: gateEvaluation.blockers,
+    jiraBlockerCount: gateEvaluation.jiraBlockerCount ?? null
   };
   const signature = crypto.createHmac('sha256', signingSecret).update(canonicalize(payload), 'utf8').digest('hex');
   return { ...payload, algorithm: 'HMAC-SHA256', signature };
