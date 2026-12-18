@@ -39,6 +39,12 @@ export class LeaseCoordinator {
     return { acquired: true, reason: existing ? 'LEASE_RENEWED_OR_EXPIRED_TAKEOVER' : 'LEASE_GRANTED', activeLease: lease };
   }
 
+  async peek({ tenantId, environment = 'production', nowMs = Date.now() }) {
+    const existing = await this.store.get(this._key(tenantId, environment));
+    if (!existing || existing.expiresAtMs <= nowMs) return null;
+    return { ...existing, remainingSec: Math.ceil((existing.expiresAtMs - nowMs) / 1000) };
+  }
+
   async release({ tenantId, environment = 'production', holderId, nowMs = Date.now() }) {
     const key = this._key(tenantId, environment);
     const existing = await this.store.get(key);

@@ -11,7 +11,8 @@ export function evaluateDeterministicGate(input = {}) {
     rollbackPlanLinked = false,
     complianceClean = false,
     p95LatencyMs = 9999,
-    latencyBudgetMs = 500
+    latencyBudgetMs = 500,
+    jiraBlockers = null
   } = input;
 
   const breakdown = {};
@@ -55,6 +56,14 @@ export function evaluateDeterministicGate(input = {}) {
     blockers.push(`P95 latency ${p95LatencyMs}ms exceeds 2x budget`);
   }
 
+  // Live Jira signal: open Highest/Blocker issues in the same project veto the release.
+  if (jiraBlockers && jiraBlockers.error) {
+    blockers.push('P0_JIRA_UNVERIFIED: could not read open blockers from Jira');
+  } else if (jiraBlockers && jiraBlockers.count > 0) {
+    const sample = (jiraBlockers.keys || []).slice(0, 5).join(', ');
+    blockers.push(`P0_JIRA_VETO: ${jiraBlockers.count} open Highest/Blocker issue(s)${sample ? ` (${sample})` : ''}`);
+  }
+
   const totalScore = Object.values(breakdown).reduce((a, b) => a + b, 0);
   const hasP0Veto = blockers.some(b => b.startsWith('P0_'));
   const approved = totalScore >= PASS_THRESHOLD && !hasP0Veto && testsTotal > 0 && testsPassed === testsTotal;
@@ -67,6 +76,7 @@ export function evaluateDeterministicGate(input = {}) {
     approved,
     verdict: approved ? 'APPROVED_FOR_RELEASE' : 'BLOCKED_BELOW_RALPH_92_GATE',
     breakdown,
-    blockers
+    blockers,
+    jiraBlockerCount: jiraBlockers ? jiraBlockers.count : null
   };
 }
